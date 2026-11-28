@@ -300,6 +300,15 @@ async function apiGet(pathname, retry) {
       );
     }
     if (response.status === 403) {
+      // Spotify has already answered with its own reason; repeat it verbatim so
+      // the panel is not guessing. Sign-in succeeds and only data calls fail.
+      if (/premium subscription required for the owner/i.test(message)) {
+        throw new Error(
+          'Signed in, but Spotify refused this request: "' +
+            message +
+            '" That block is on Spotify\'s side and only an active Premium subscription on the app owner lifts it. Pasting Spotify links needs no Premium.'
+        );
+      }
       // A dev-mode app lets anyone log in, then refuses every API call until
       // the account is allowlisted. Say what actually fixes it.
       if (/not registered|developer dashboard|user management|not approved/i.test(message)) {

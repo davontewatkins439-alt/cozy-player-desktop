@@ -506,6 +506,18 @@ async function testApiErrorPaths() {
     restore();
   }
 
+  // 403 from Spotify's owner-Premium rule repeats Spotify's own reason
+  fakeSession();
+  restore = mockFetch(() =>
+    jsonResponse({ error: { message: 'Active premium subscription required for the owner of the app.' } }, 403)
+  );
+  try {
+    await assert.rejects(spotify.listPlaylists(), /Active premium subscription required for the owner/, 'the owner-Premium reason is quoted');
+    console.log('PASS 403 owner premium message');
+  } finally {
+    restore();
+  }
+
   // 429
   fakeSession();
   restore = mockFetch(() => jsonResponse({ error: { message: 'rate limited' } }, 429));
