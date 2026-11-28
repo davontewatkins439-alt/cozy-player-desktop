@@ -23,3 +23,4 @@ smoke-selection.png
 # app-local scratch data
 .cloud-attachments/
 .freebuff/
+smoke-*
