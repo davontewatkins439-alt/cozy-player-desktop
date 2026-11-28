@@ -1,0 +1,25 @@
+# dependencies
+node_modules/
+
+# packaged installers and unpacked builds
+dist/
+
+# local env / secrets
+.env
+.env.*
+!.env.example
+
+# generated test artifacts
+smoke-shot.png
+smoke-playlists.png
+smoke-selection.png
+*.log
+
+# editor / tooling
+.DS_Store
+.vscode/
+.idea/
+
+# app-local scratch data
+.cloud-attachments/
+.freebuff/

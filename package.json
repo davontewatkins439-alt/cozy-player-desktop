@@ -1,0 +1,63 @@
+{
+  "name": "cozy-player",
+  "productName": "COZY PLAYER",
+  "version": "1.0.0",
+  "description": "COZY PLAYER - a neon purple desktop music player for Windows",
+  "author": {
+    "name": "COZY PLAYER"
+  },
+  "license": "MIT",
+  "private": true,
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "icon": "electron scripts/make-icon.js",
+    "pack": "electron-builder --win --dir",
+    "dist": "npm run icon && electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "com.cozyplayer.app",
+    "productName": "COZY PLAYER",
+    "copyright": "COZY PLAYER",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "package.json",
+      "!**/*.map"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "COZY-PLAYER-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "COZY PLAYER",
+      "uninstallDisplayName": "COZY PLAYER",
+      "deleteAppDataOnUninstall": false
+    }
+  },
+  "dependencies": {
+    "music-metadata": "^13.0.2"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  }
+}

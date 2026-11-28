@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data: cozy-media: https://*.scdn.co https://*.spotifycdn.com; media-src cozy-media:; connect-src 'self' cozy-media:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'"
+    />
+    <title>COZY PLAYER</title>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="background.css" />
+    <link rel="stylesheet" href="spotify.css" />
+  </head>
+  <body>
+    <svg class="svg-defs" aria-hidden="true">
+      <defs>
+        <linearGradient id="gradPurple" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#f3e8ff" />
+          <stop offset="0.4" stop-color="#c084fc" />
+          <stop offset="0.75" stop-color="#a855f7" />
+          <stop offset="1" stop-color="#6d28d9" />
+        </linearGradient>
+        <linearGradient id="gradSilver" x1="0" y1="0" x2="0.2" y2="1">
+          <stop offset="0" stop-color="#ffffff" />
+          <stop offset="0.55" stop-color="#d7dbe5" />
+          <stop offset="1" stop-color="#8b90a0" />
+        </linearGradient>
+        <radialGradient id="gradHalo" cx="0.5" cy="0.45" r="0.5">
+          <stop offset="0" stop-color="#b026ff" stop-opacity="0.5" />
+          <stop offset="1" stop-color="#7c3aed" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+    </svg>
+
+    <div class="app" id="app">
+      <div class="bg-layer" id="bgLayer" aria-hidden="true">
+        <div class="bg-media">
+          <video id="bgVideo" class="bg-video" muted loop playsinline preload="auto" disablepictureinpicture></video>
+          <div class="bg-builtins" id="bgBuiltins"></div>
+        </div>
+        <div class="bg-scrim" id="bgScrim"></div>
+      </div>
+
+      <header class="titlebar">
+        <div class="brand">
+          <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+            <circle cx="24" cy="23" r="15" fill="url(#gradHalo)" />
+            <rect x="2" y="2" width="44" height="44" rx="13" fill="#0e0619" stroke="url(#gradPurple)" stroke-width="1.6" />
+            <circle cx="24" cy="24" r="12.5" fill="none" stroke="url(#gradSilver)" stroke-width="2" />
+            <circle cx="24" cy="24" r="7.5" fill="none" stroke="url(#gradSilver)" stroke-width="0.9" opacity="0.45" />
+            <circle cx="24" cy="24" r="3.3" fill="url(#gradPurple)" />
+            <path d="M32.4 33.2a12.5 12.5 0 0 1-5.9 3" fill="none" stroke="url(#gradPurple)" stroke-width="2.4" stroke-linecap="round" />
+          </svg>
+          <span class="brand-name">COZY<span class="brand-accent">PLAYER</span></span>
+        </div>
+
+        <div class="titlebar-status" id="statusChip" hidden>
+          <span class="spinner" aria-hidden="true"></span>
+          <span id="statusText">Reading tags…</span>
+        </div>
+
+        <button class="tb-btn" id="btnSettings" title="Background settings" aria-label="Background settings">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M2.5 4.5h11M2.5 11.5h11" />
+            <circle cx="6" cy="4.5" r="1.7" />
+            <circle cx="10.5" cy="11.5" r="1.7" />
+          </svg>
+        </button>
+
+        <div class="window-controls">
+          <button class="wc" id="btnMin" title="Minimize" aria-label="Minimize">
+            <svg viewBox="0 0 12 12"><path d="M2 6h8" /></svg>
+          </button>
+          <button class="wc" id="btnMax" title="Maximize" aria-label="Maximize">
+            <svg class="ico-max" viewBox="0 0 12 12"><rect x="2.4" y="2.4" width="7.2" height="7.2" rx="1" /></svg>
+            <svg class="ico-restore" viewBox="0 0 12 12">
+              <rect x="2" y="3.6" width="6.4" height="6.4" rx="1" />
+              <path d="M4 3.6V2h6v6H8.4" />
+            </svg>
+          </button>
+          <button class="wc wc-close" id="btnClose" title="Close" aria-label="Close">
+            <svg viewBox="0 0 12 12"><path d="M2.6 2.6l6.8 6.8M9.4 2.6l-6.8 6.8" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="stage">
+        <section class="hero">
+          <div class="art-wrap" id="artWrap">
+            <div class="art-glow" aria-hidden="true"></div>
+            <div class="art-ring" aria-hidden="true"></div>
+            <img id="art" class="art" alt="" draggable="false" />
+            <div class="art-fallback" id="artFallback" aria-hidden="true">
+              <svg viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="52" fill="url(#gradHalo)" />
+                <circle cx="60" cy="60" r="36" fill="none" stroke="url(#gradSilver)" stroke-width="2.5" opacity="0.85" />
+                <circle cx="60" cy="60" r="24" fill="none" stroke="url(#gradSilver)" stroke-width="1" opacity="0.35" />
+                <circle cx="60" cy="60" r="9" fill="url(#gradPurple)" />
+                <circle cx="60" cy="60" r="3" fill="#0a0413" />
+              </svg>
+            </div>
+          </div>
+
+          <div class="now">
+            <div class="eyebrow">
+              <span class="eq" id="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              <span id="eyebrowText">NOW PLAYING</span>
+            </div>
+            <h1 id="trackTitle">Nothing playing yet</h1>
+            <p class="track-artist" id="trackArtist">Add your music to begin</p>
+            <p class="track-album" id="trackAlbum">COZY PLAYER · your library, your night</p>
+            <div class="hero-actions">
+              <button class="ghost-btn" id="btnAddHero">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+                Add music
+              </button>
+              <button class="ghost-btn" id="btnFolderHero">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h4l1.4 1.8H14v6.2H2z" /></svg>
+                Add folder
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <aside class="panel">
+          <div class="panel-head">
+            <div class="tabs" role="tablist">
+              <button class="tab is-active" data-tab="queue" role="tab">Queue <span class="tab-count" id="countQueue">0</span></button>
+              <button class="tab" data-tab="library" role="tab">Library <span class="tab-count" id="countLibrary">0</span></button>
+              <button class="tab" data-tab="playlists" role="tab">Playlists <span class="tab-count" id="countPlaylists">0</span></button>
+              <button class="tab" data-tab="spotify" role="tab">Spotify</button>
+            </div>
+            <div class="search-wrap">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.4" /><path d="M10.4 10.4L14 14" /></svg>
+              <input id="search" type="text" placeholder="Search tracks, artists, albums" spellcheck="false" />
+            </div>
+          </div>
+
+          <div class="panel-tools">
+            <button class="tool-btn" id="btnAddFiles" title="Add audio files">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+              Add files
+            </button>
+            <button class="tool-btn" id="btnAddFolder" title="Scan a folder for music">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h4l1.4 1.8H14v6.2H2z" /></svg>
+              Folder
+            </button>
+            <button class="tool-btn tool-ghost" id="btnClear" title="Clear the library">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 4.5h9M6.5 4.5V3h3v1.5M4.6 4.5l.6 8.5h5.6l.6-8.5" /></svg>
+              Clear
+            </button>
+            <button class="tool-btn" id="btnNewPlaylist" title="Create a playlist" hidden>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+              New playlist
+            </button>
+          </div>
+
+          <div class="sel-bar" id="selBar" hidden>
+            <span class="sel-count" id="selCount">0 selected</span>
+            <select class="sel-select" id="selPlaylist" aria-label="Add selection to playlist"></select>
+            <button class="sel-btn" data-sel="playlist">Add</button>
+            <button class="sel-btn" data-sel="queue">+ Queue</button>
+            <button class="sel-btn sel-clear" data-sel="clear">Clear</button>
+          </div>
+
+          <ul class="list" id="list"></ul>
+
+          <div class="sp-view" id="spotifyView" hidden>
+            <div class="sp-scroll" id="spContent"></div>
+          </div>
+
+          <div class="panel-foot" id="panelFoot">
+            <span id="footHint">Drop audio files on the window to add them</span>
+          </div>
+        </aside>
+      </main>
+
+      <footer class="transport">
+        <div class="seek-row">
+          <span class="time" id="timeCurrent">0:00</span>
+          <input id="seek" class="slider seek" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek" />
+          <span class="time" id="timeTotal">0:00</span>
+        </div>
+
+        <div class="controls">
+          <div class="controls-left">
+            <button class="icon-btn" id="btnShuffle" title="Shuffle" aria-label="Shuffle">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M3 5h3.2l7 10H17M13.2 5H17M3 15h3.2l2.1-3" />
+                <path d="M15.2 2.9L17 5l-1.8 2.1M15.2 12.9L17 15l-1.8 2.1" />
+              </svg>
+            </button>
+            <button class="icon-btn" id="btnRepeat" title="Repeat off" aria-label="Repeat">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M4 8V6.6A2.6 2.6 0 016.6 4h8.2M16 12v1.4A2.6 2.6 0 0113.4 16H5.2" />
+                <path d="M13 2l2 2-2 2M7 14l-2 2 2 2" />
+              </svg>
+              <span class="badge" id="repeatBadge" hidden>1</span>
+            </button>
+          </div>
+
+          <div class="controls-center">
+            <button class="icon-btn lg" id="btnPrev" title="Previous" aria-label="Previous">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 4.5v11L7 10z" /><path d="M4.5 4.5v11" /></svg>
+            </button>
+            <button class="play-btn" id="btnPlay" title="Play" aria-label="Play">
+              <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.2l10 6.8-10 6.8z" /></svg>
+              <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h3v14H8zM13 5h3v14h-3z" /></svg>
+            </button>
+            <button class="icon-btn lg" id="btnNext" title="Next" aria-label="Next">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 4.5v11L13 10z" /><path d="M15.5 4.5v11" /></svg>
+            </button>
+          </div>
+
+          <div class="controls-right">
+            <button class="icon-btn" id="btnMute" title="Mute" aria-label="Mute">
+              <svg class="ico-vol" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M3 7.6h2.8L9.4 4.4v11.2L5.8 12.4H3z" />
+                <path d="M12.4 7.3a3.8 3.8 0 010 5.4M14.6 5.2a6.6 6.6 0 010 9.6" />
+              </svg>
+              <svg class="ico-mute" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M3 7.6h2.8L9.4 4.4v11.2L5.8 12.4H3z" />
+                <path d="M12.6 8l4 4M16.6 8l-4 4" />
+              </svg>
+            </button>
+            <input id="volume" class="slider volume" type="range" min="0" max="100" value="80" step="1" aria-label="Volume" />
+          </div>
+        </div>
+      </footer>
+
+      <div class="settings-pop" id="settingsPop" hidden>
+        <header class="pop-head">
+          <span>Background</span>
+          <button class="pop-close" id="btnPopClose" aria-label="Close settings">
+            <svg viewBox="0 0 12 12"><path d="M2.6 2.6l6.8 6.8M9.4 2.6l-6.8 6.8" /></svg>
+          </button>
+        </header>
+        <div class="pop-body">
+          <div class="bg-tiles" id="bgTiles"></div>
+
+          <button class="pop-add" id="btnAddVideo">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
+            Upload MP4 video
+          </button>
+
+          <label class="pop-slider">
+            <span>Dim <b id="dimValue">45%</b></span>
+            <input id="bgDim" class="slider" type="range" min="0" max="90" step="1" value="45" />
+          </label>
+          <label class="pop-slider">
+            <span>Blur <b id="blurValue">0px</b></span>
+            <input id="bgBlur" class="slider" type="range" min="0" max="30" step="1" value="0" />
+          </label>
+
+          <p class="pop-note">Videos loop silently behind the player. H.264 MP4 at 1080p or lower stays smoothest.</p>
+        </div>
+      </div>
+
+      <div class="drop-overlay" id="dropOverlay">
+        <div class="drop-box">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 32V12M16 20l8-8 8 8" /><path d="M10 32v4h28v-4" /></svg>
+          <span>Drop your music here</span>
+        </div>
+      </div>
+
+      <div class="toast" id="toast" role="status"></div>
+    </div>
+
+    <script src="renderer.js"></script>
+  </body>
+</html>
