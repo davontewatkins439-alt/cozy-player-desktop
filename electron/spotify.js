@@ -426,26 +426,78 @@ async function listPlaylists() {
 
 function parseSpotifyLink(input) {
   const raw = String(input || '').trim();
-  if (!raw) throw new Error('Paste a Spotify playlist or track link first');
+  if (!raw) throw new Error('Paste a Spotify playlist, album, artist or track link first');
 
-  const uriMatch = raw.match(/^spotify:(playlist|track):([A-Za-z0-9]{22})$/i);
+  const uriMatch = raw.match(/^spotify:(playlist|track|album|artist):([A-Za-z0-9]{22})$/i);
   if (uriMatch) {
     const kind = uriMatch[1].toLowerCase();
     return { kind, id: uriMatch[2], uri: 'spotify:' + kind + ':' + uriMatch[2] };
   }
 
   const urlMatch = raw.match(
-    /^https?:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(playlist|track)\/([A-Za-z0-9]{22})(?:[/?#].*)?$/i
+    /^https?:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(playlist|track|album|artist)\/([A-Za-z0-9]{22})(?:[/?#].*)?$/i
   );
   if (urlMatch) {
     const kind = urlMatch[1].toLowerCase();
     return { kind, id: urlMatch[2], uri: 'spotify:' + kind + ':' + urlMatch[2] };
   }
 
-  if (/open\.spotify\.com\/album\//i.test(raw) || /^spotify:album:/i.test(raw)) {
-    throw new Error('Album links are not supported yet. Paste a playlist or track link.');
+  throw new Error('That does not look like a Spotify playlist, album, artist or track link.');
+}
+
+const MAX_LINKS_PER_PASTE = 10;
+
+function splitSpotifyLinks(text) {
+  return String(text || '')
+    .split(/[\s,]+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+// Imports one or many links without an account: the same public embed pages
+// back playlists, albums, artists and single tracks.
+async function importLinks(text) {
+  const parts = splitSpotifyLinks(text);
+  if (!parts.length) throw new Error('Paste a Spotify playlist, album, artist or track link first');
+
+  const unique = Array.from(new Set(parts)).slice(0, MAX_LINKS_PER_PASTE);
+  const links = [];
+  const tracks = [];
+  const seen = new Set();
+  const problems = [];
+
+  for (const part of unique) {
+    try {
+      const parsed = parseSpotifyLink(part);
+      const result = await importLink(part);
+      links.push({
+        uri: parsed.uri,
+        kind: parsed.kind,
+        id: parsed.id,
+        title: result.title,
+        count: result.tracks.length
+      });
+      for (const track of result.tracks) {
+        if (!track || !track.id || seen.has(track.id)) continue;
+        seen.add(track.id);
+        tracks.push(track);
+      }
+    } catch (error) {
+      problems.push(error.message);
+    }
   }
-  throw new Error('That does not look like a Spotify playlist or track link.');
+
+  if (!tracks.length) {
+    throw new Error(problems.length ? problems[0] : 'Those links had no playable tracks.');
+  }
+
+  return {
+    links,
+    tracks,
+    problems,
+    truncated: tracks.length >= 100,
+    title: links.length === 1 ? links[0].title : links.length + ' Spotify links'
+  };
 }
 
 function extractNextData(html) {
@@ -599,6 +651,7 @@ module.exports = {
   resolveOpenTarget,
   openDashboard,
   parseSpotifyLink,
+  importLinks,
   mapEmbedTrack,
   importLink,
   createPkce,

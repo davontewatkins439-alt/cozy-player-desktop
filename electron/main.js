@@ -106,6 +106,7 @@ function emptyStore() {
     tracks: [],
     playlists: [],
     queue: [],
+    spotifyLinks: [],
     currentId: null,
     settings: {
       volume: 0.8,
@@ -142,6 +143,7 @@ function loadStore() {
       tracks: Array.isArray(parsed.tracks) ? parsed.tracks : [],
       playlists: Array.isArray(parsed.playlists) ? parsed.playlists : [],
       queue: Array.isArray(parsed.queue) ? parsed.queue : [],
+      spotifyLinks: Array.isArray(parsed.spotifyLinks) ? parsed.spotifyLinks : [],
       settings: { ...base.settings, ...(parsed.settings || {}) }
     };
   } catch (_error) {
@@ -707,6 +709,33 @@ function registerIpc() {
     persistSpotify();
     return result;
   }));
+
+  ipcMain.handle(
+    'spotify:import-links',
+    spotifyResult(async (_event, text) => {
+      const result = await spotify.importLinks(text);
+      const saved = Array.isArray(store.spotifyLinks) ? store.spotifyLinks : [];
+      for (const link of result.links) {
+        const index = saved.findIndex((item) => item && item.uri === link.uri);
+        if (index >= 0) saved.splice(index, 1);
+        saved.unshift({ ...link, savedAt: Date.now() });
+      }
+      store.spotifyLinks = saved.slice(0, 40);
+      await persist();
+      return { ...result, saved: store.spotifyLinks };
+    })
+  );
+
+  ipcMain.handle('spotify:links', spotifyResult(async () => store.spotifyLinks || []));
+
+  ipcMain.handle(
+    'spotify:remove-link',
+    spotifyResult(async (_event, uri) => {
+      store.spotifyLinks = (store.spotifyLinks || []).filter((item) => item && item.uri !== uri);
+      await persist();
+      return store.spotifyLinks;
+    })
+  );
 
   ipcMain.handle('spotify:playlists', spotifyResult(() => spotify.listPlaylists()));
   ipcMain.handle('spotify:playlist-tracks', spotifyResult((_event, id) => spotify.playlistTracks(id)));

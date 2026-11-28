@@ -1187,17 +1187,48 @@ function spotifyTrackRow(track, index) {
   );
 }
 
+function spotifySavedLinks() {
+  const saved = state.spotify.savedLinks;
+  if (!Array.isArray(saved) || !saved.length) return '';
+  return (
+    '<div class="sp-saved">' +
+    '<span class="sp-saved-label">Saved links</span>' +
+    saved
+      .slice(0, 12)
+      .map(
+        (link) =>
+          '<div class="sp-saved-row">' +
+          '<button class="sp-saved-open" data-sp-saved="' + esc(link.uri) + '">' +
+          '<span class="sp-saved-name">' + esc(link.title || link.uri) + '</span>' +
+          '<span class="sp-saved-meta">' +
+          esc(String(link.count || 0)) +
+          ' tracks · ' +
+          esc(link.kind || 'link') +
+          '</span>' +
+          '</button>' +
+          '<button class="sp-saved-forget" data-sp-forget="' + esc(link.uri) + '" aria-label="Remove saved link">' +
+          '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.6 2.6l6.8 6.8M9.4 2.6l-6.8 6.8" /></svg>' +
+          '</button>' +
+          '</div>'
+      )
+      .join('') +
+    '</div>'
+  );
+}
+
 function spotifyLinkField() {
   const s = state.spotify;
   return (
     '<div class="sp-import">' +
-    '<label class="sp-import-label" for="spLinkInput">Paste a Spotify link</label>' +
+    '<label class="sp-import-label" for="spLinkInput">Paste Spotify links</label>' +
     '<div class="sp-import-row">' +
-    '<input id="spLinkInput" class="sp-input" placeholder="Playlist or track link" spellcheck="false" autocomplete="off" value="' +
-    esc(s.lastLink) + '" />' +
+    '<input id="spLinkInput" class="sp-input" placeholder="Playlist, album, artist or track" spellcheck="false" autocomplete="off" value="' +
+    esc(s.lastLink) +
+    '" />' +
     '<button class="sp-primary" data-sp-action="import-link">Show songs</button>' +
     '</div>' +
-    '<p class="sp-hint">Public playlist and track links work without signing in.</p>' +
+    '<p class="sp-hint">One or more links, separated by spaces. No account, no sign-in, no Premium.</p>' +
+    spotifySavedLinks() +
     '</div>'
   );
 }
@@ -1379,31 +1410,46 @@ function saveLinkAsPlaylist() {
   toast('Saved ' + ids.length + (ids.length === 1 ? ' track' : ' tracks') + ' as “' + name + '”');
 }
 
-async function importSpotifyLink() {
+async function importSpotifyLink(source) {
   const input = document.getElementById('spLinkInput');
   const s = state.spotify;
-  const link = (input ? input.value.trim() : '') || s.lastLink;
-  if (!link) {
-    toast('Paste a Spotify playlist or track link first');
+  const text = (typeof source === 'string' ? source.trim() : '') || (input ? input.value.trim() : '') || s.lastLink;
+  if (!text) {
+    toast('Paste a Spotify link first');
     return;
   }
 
-  s.lastLink = link;
+  s.lastLink = text;
   s.loading = true;
-  s.loadingText = 'Reading that Spotify link…';
+  s.loadingText = 'Reading those Spotify links…';
   s.error = '';
   renderSpotify();
 
   try {
-    const data = await spotifyData(api.spotify.importLink(link));
+    const data = await spotifyData(api.spotify.importLinks(text));
     s.tracks = data.tracks;
     s.playlist = { id: '', name: data.title, truncated: Boolean(data.truncated) };
+    if (Array.isArray(data.saved)) s.savedLinks = data.saved;
     s.view = 'tracks';
+    if (Array.isArray(data.problems) && data.problems.length) {
+      toast('Skipped ' + data.problems.length + ' link' + (data.problems.length === 1 ? '' : 's'));
+    }
   } catch (error) {
     s.error = error.message;
   } finally {
     s.loading = false;
     renderSpotify();
+  }
+}
+
+async function forgetSpotifyLink(uri) {
+  try {
+    const result = await api.spotify.removeLink(uri);
+    state.spotify.savedLinks = result && result.ok ? result.data : state.spotify.savedLinks;
+    renderSpotify();
+    toast('Removed that saved link');
+  } catch (error) {
+    toast('Could not remove that link: ' + error.message);
   }
 }
 
@@ -1477,6 +1523,18 @@ if (sp.content) {
     const uriField = event.target.closest('.sp-uri');
     if (uriField) {
       uriField.select();
+      return;
+    }
+
+    const forgetEl = event.target.closest('[data-sp-forget]');
+    if (forgetEl) {
+      forgetSpotifyLink(forgetEl.dataset.spForget);
+      return;
+    }
+
+    const savedEl = event.target.closest('[data-sp-saved]');
+    if (savedEl) {
+      importSpotifyLink(savedEl.dataset.spSaved);
       return;
     }
 
@@ -2333,6 +2391,18 @@ if (updateEls.check) {
     else if (result.status === 'disabled') toast(result.message || 'Updates are off in development builds');
     else applyUpdateState(result);
   });
+}
+
+if (api.spotify && api.spotify.links) {
+  api.spotify
+    .links()
+    .then((result) => {
+      if (result && result.ok) {
+        state.spotify.savedLinks = result.data || [];
+        renderSpotify();
+      }
+    })
+    .catch(() => {});
 }
 
 if (api.updates) {

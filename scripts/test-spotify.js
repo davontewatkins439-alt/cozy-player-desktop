@@ -157,7 +157,9 @@ async function main() {
     'spotify:playlist:' + samplePlaylistId,
     'URIs parse'
   );
-  assert.throws(() => spotify.parseSpotifyLink('https://open.spotify.com/album/' + samplePlaylistId), /Album links/);
+  const albumLink = spotify.parseSpotifyLink('https://open.spotify.com/album/' + samplePlaylistId);
+  assert.strictEqual(albumLink.kind, 'album', 'album links import without Premium or an account');
+  assert.strictEqual(spotify.parseSpotifyLink('spotify:artist:' + samplePlaylistId).kind, 'artist');
   assert.throws(() => spotify.parseSpotifyLink('not a link'), /does not look like/);
   console.log('PASS link parsing');
 
@@ -234,6 +236,47 @@ async function main() {
     const long = await spotify.importLink('https://open.spotify.com/playlist/' + samplePlaylistId);
     assert.strictEqual(long.truncated, true, 'a 100-entry list is flagged as truncated');
     console.log('PASS link truncation flag');
+  } finally {
+    linkRestore();
+  }
+
+  linkRestore = mockFetch((url) => {
+    if (url.includes('/album/')) {
+      return htmlResponse(
+        embedHtml({
+          type: 'album',
+          name: 'Emotion (Deluxe)',
+          trackList: [
+            { uri: 'spotify:track:' + 'a'.repeat(22), title: 'Run Away With Me', subtitle: 'Carly Rae Jepsen', duration: 251000 },
+            { uri: 'spotify:track:' + 'b'.repeat(22), title: 'Emotion', subtitle: 'Carly Rae Jepsen', duration: 200000 }
+          ]
+        })
+      );
+    }
+    return htmlResponse(
+      embedHtml({
+        type: 'artist',
+        name: 'Carly Rae Jepsen',
+        trackList: [
+          { uri: 'spotify:track:' + 'b'.repeat(22), title: 'Emotion', subtitle: 'Carly Rae Jepsen', duration: 200000 },
+          { uri: 'spotify:track:' + 'c'.repeat(22), title: 'Call Me Maybe', subtitle: 'Carly Rae Jepsen', duration: 193000 }
+        ]
+      })
+    );
+  });
+  try {
+    const album = await spotify.importLink('https://open.spotify.com/album/' + 'a'.repeat(22));
+    assert.strictEqual(album.tracks.length, 2, 'album links list their songs');
+    assert.strictEqual(album.title, 'Emotion (Deluxe)');
+
+    const merged = await spotify.importLinks(
+      'https://open.spotify.com/album/' + 'a'.repeat(22) + '  https://open.spotify.com/artist/' + 'e'.repeat(22)
+    );
+    assert.strictEqual(merged.links.length, 2, 'both links are recorded');
+    assert.strictEqual(merged.tracks.length, 3, 'a song shared by both links appears once');
+    assert.strictEqual(merged.title, '2 Spotify links');
+    assert.deepStrictEqual(merged.problems, []);
+    console.log('PASS multi-link import');
   } finally {
     linkRestore();
   }

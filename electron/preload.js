@@ -54,6 +54,9 @@ contextBridge.exposeInMainWorld('cozy', {
     playlists: () => ipcRenderer.invoke('spotify:playlists'),
     playlistTracks: (id) => ipcRenderer.invoke('spotify:playlist-tracks', id),
     importLink: (link) => ipcRenderer.invoke('spotify:import-link', link),
+    importLinks: (text) => ipcRenderer.invoke('spotify:import-links', text),
+    links: () => ipcRenderer.invoke('spotify:links'),
+    removeLink: (uri) => ipcRenderer.invoke('spotify:remove-link', uri),
     openTrack: (payload) => ipcRenderer.invoke('spotify:open-track', payload),
     openDashboard: () => ipcRenderer.invoke('spotify:open-dashboard')
   },

@@ -53,7 +53,7 @@ npm run dist
 ```
 
 This regenerates the app icon, packages the app with electron-builder and writes the installer to
-`dist/COZY-PLAYER-Setup-1.0.7.exe`. Use `npm run pack` for an unpacked build in
+`dist/COZY-PLAYER-Setup-1.0.8.exe`. Use `npm run pack` for an unpacked build in
 `dist/win-unpacked/` when you just want to try the packaged app.
 
 The icon is rendered from `build/icon-source.webp` into `build/icon.png` by `npm run icon`, which
@@ -65,8 +65,19 @@ publisher"). Signing requires a code-signing certificate configured in the `buil
 
 ## Spotify setup (optional)
 
-Pasting a public playlist or track link needs nothing — it reads Spotify's public embed data, so
-there is no account, Client ID or token involved.
+### Free for everyone: links
+
+Paste a public **playlist, album, artist or track** link and its songs show up for matching. It
+reads Spotify's public embed data, so there is no account, Client ID, token, Premium or sign-in
+involved — the same for you and for anyone you send the installer to.
+
+- Paste several links at once, separated by spaces: they are merged into one list and a song that
+  appears in two of them is only shown once.
+- Every imported link is remembered in **Saved links**, so your playlists reopen with one click
+  after a restart. The ✕ next to one forgets it; local data stays in `library.json`.
+- Up to 10 links per paste, and the embed player reports the first 100 songs of a long playlist.
+
+### Account sign-in (needs Premium, enforced by Spotify)
 
 Connecting your account needs a free Spotify app of your own:
 
@@ -79,11 +90,11 @@ Connecting your account needs a free Spotify app of your own:
 While the sign-in waits for approval the panel offers **Cancel**, which releases the loopback port
 (`8899`) straight away, so the next attempt can start without restarting the app.
 
-A newly created app runs in development mode, which Spotify limits to five people and which needs
-the app owner to have Premium; an account that is not in User Management can log in but every API
-call is then refused with 403. Pasting a link has none of those limits, and no self-made app can be
-opened to everybody — Spotify reserves that for registered organisations with an approved quota
-extension.
+This is the one part that cannot be made free. A newly created app runs in development mode, which
+Spotify limits to five people and which requires the app owner to hold Premium; an account that is
+not in User Management can log in, but every API call is then refused with 403. Opening the app to
+everybody else needs a quota extension that Spotify grants only to registered organisations, so no
+code change here can remove it. Pasting a link has none of those limits.
 
 Scopes used: `playlist-read-private`, `playlist-read-collaborative`, `user-library-read`,
 `user-read-private`. The authorisation code is exchanged on the loopback interface; no client secret
