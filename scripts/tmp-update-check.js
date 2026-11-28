@@ -99,6 +99,8 @@ async function main() {
     if (mode === 'check') {
       state = await evaluate('window.cozy.updates.check()');
     } else if (mode === 'download') {
+      await evaluate('window.cozy.updates.check()');
+      await sleep(2500);
       await evaluate('document.getElementById("btnUpdateAction") && document.getElementById("btnUpdateAction").click(); true');
       for (let i = 0; i < 60; i += 1) {
         await sleep(2000);

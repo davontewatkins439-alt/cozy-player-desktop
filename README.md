@@ -53,7 +53,7 @@ npm run dist
 ```
 
 This regenerates the app icon, packages the app with electron-builder and writes the installer to
-`dist/COZY-PLAYER-Setup-1.0.5.exe`. Use `npm run pack` for an unpacked build in
+`dist/COZY-PLAYER-Setup-1.0.6.exe`. Use `npm run pack` for an unpacked build in
 `dist/win-unpacked/` when you just want to try the packaged app.
 
 The icon is rendered from `build/icon-source.webp` into `build/icon.png` by `npm run icon`, which

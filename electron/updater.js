@@ -108,9 +108,10 @@ async function download() {
 
 function install() {
   if (!app.isPackaged) return { installing: false };
-  // quitAndInstall closes the app and runs the downloaded installer; the new
-  // version starts itself (autoRunAppAfterInstall).
-  setImmediate(() => autoUpdater.quitAndInstall(false, true));
+  // Silent, because the NSIS installer is assisted and an interactive run
+  // would stop at its wizard instead of finishing in the background. The new
+  // version is then started again (isForceRunAfter).
+  setImmediate(() => autoUpdater.quitAndInstall(true, true));
   return { installing: true };
 }
 
