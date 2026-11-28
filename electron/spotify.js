@@ -276,7 +276,20 @@ async function apiGet(pathname, retry) {
           : 'Spotify is rate limiting requests. Wait a moment and retry.'
       );
     }
-    if (response.status === 403) throw new Error('Spotify refused this request. Reconnect your account.');
+    if (response.status === 403) {
+      // A dev-mode app lets anyone log in, then refuses every API call until
+      // the account is allowlisted. Say what actually fixes it.
+      if (/not registered|developer dashboard|user management|not approved/i.test(message)) {
+        throw new Error(
+          'Spotify refused this request: this account is not allowed to use your app. Add it under Settings → User Management in the Spotify dashboard, then connect again.'
+        );
+      }
+      throw new Error(
+        'Spotify refused this request (' +
+          message +
+          '). Personal apps need the owner on Spotify Premium and every account added under User Management.'
+      );
+    }
     throw new Error(message);
   }
   return data;

@@ -53,7 +53,7 @@ npm run dist
 ```
 
 This regenerates the app icon, packages the app with electron-builder and writes the installer to
-`dist/COZY-PLAYER-Setup-1.0.0.exe`. Use `npm run pack` for an unpacked build in
+`dist/COZY-PLAYER-Setup-1.0.1.exe`. Use `npm run pack` for an unpacked build in
 `dist/win-unpacked/` when you just want to try the packaged app.
 
 The icon is rendered from `build/icon-source.webp` into `build/icon.png` by `npm run icon`, which
@@ -72,7 +72,15 @@ Connecting your account needs a free Spotify app of your own:
 
 1. Create an app at <https://developer.spotify.com/dashboard>.
 2. Add this exact Redirect URI: `http://127.0.0.1:8899/callback`.
-3. Copy the app's **Client ID** into the Spotify tab and press Connect.
+3. Open **Settings → User Management** and add the Spotify account you sign in with (name and the
+   email on that account).
+4. Copy the app's **Client ID** into the Spotify tab and press Connect.
+
+A newly created app runs in development mode, which Spotify limits to five people and which needs
+the app owner to have Premium; an account that is not in User Management can log in but every API
+call is then refused with 403. Pasting a link has none of those limits, and no self-made app can be
+opened to everybody — Spotify reserves that for registered organisations with an approved quota
+extension.
 
 Scopes used: `playlist-read-private`, `playlist-read-collaborative`, `user-library-read`,
 `user-read-private`. The authorisation code is exchanged on the loopback interface; no client secret

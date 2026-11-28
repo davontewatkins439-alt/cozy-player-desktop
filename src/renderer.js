@@ -1113,6 +1113,7 @@ function spotifyConnectCard() {
     '<li>Create a (free) app in the Spotify developer dashboard.</li>' +
     '<li>Paste this exact Redirect URI into the app settings:' +
     '<input class="sp-uri" readonly value="' + esc(uri) + '" spellcheck="false" /></li>' +
+    '<li>Open <b>Settings → User Management</b> and add the Spotify account you will sign in with (its name and the email on that account).</li>' +
     "<li>Copy the app's <b>Client ID</b> and paste it below.</li>" +
     '</ol>' +
     '<input id="spClientInput" class="sp-input" placeholder="Spotify Client ID" spellcheck="false" autocomplete="off" value="' +
@@ -1121,10 +1122,13 @@ function spotifyConnectCard() {
   return (
     '<div class="sp-card">' +
     '<div class="sp-hero">' + SP_SPOTIFY_ICON + '</div>' +
-    '<h3>Bring your Spotify library in</h3>' +
+    '<h3>Play Spotify playlists</h3>' +
+    '<p class="sp-lead">Paste a public playlist or track link — no account, no sign-in, works for everybody.</p>' +
+    spotifyLinkField() +
+    '<div class="sp-or"><span>or sign in with your own Spotify app</span></div>' +
     '<p class="sp-lead">' +
     (needsSetup
-      ? 'Sign in once and your playlists and Liked Songs appear right here.'
+      ? 'Your own playlists and Liked Songs need an app you create yourself.'
       : 'Your Client ID is saved. Sign in to load your playlists.') +
     '</p>' +
     (needsSetup ? setup : '') +
@@ -1135,9 +1139,7 @@ function spotifyConnectCard() {
       ? '<button class="sp-ghost" data-sp-action="dashboard">Dashboard</button>'
       : '<button class="sp-ghost" data-sp-action="edit">Change Client ID</button>') +
     '</div>' +
-    '<div class="sp-or"><span>or</span></div>' +
-    spotifyLinkField() +
-    '<p class="sp-note">Spotify does not let free accounts stream audio inside other apps, so tracks open in Spotify itself. Your Client ID and tokens stay on this computer.</p>' +
+    '<p class="sp-note">Spotify only lets five people use a personal app, the app owner needs Premium, and every account must be added in User Management — otherwise Spotify answers with 403. The link box above has none of those limits. Tracks open in Spotify itself, and your Client ID and tokens stay on this computer.</p>' +
     '</div>'
   );
 }
