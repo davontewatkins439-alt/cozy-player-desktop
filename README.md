@@ -1,0 +1,111 @@
+# COZY PLAYER
+
+A neon-purple desktop music player for Windows. It plays your own audio files, keeps a queue and
+your own playlists, runs animated video or CSS backgrounds behind the player, and can pull in
+Spotify playlists (by sign-in or by pasting a public link) to match against the files you own.
+
+Electron app, no bundler: plain HTML/CSS/JS in `src/`, the main process in `electron/`.
+
+## What it does
+
+- **Library** — add individual audio files, scan folders, or drop files onto the window. Tags and
+  cover art are read with `music-metadata` and cached locally.
+- **Playback** — play/pause, next/previous, seek, volume, shuffle, repeat one/all, media-session
+  keys, and keyboard shortcuts (Space, arrows, `M`).
+- **Queue and playlists** — edit the queue (reorder by dragging, remove, add tracks), multi-select
+  with Ctrl/Shift-click, and create playlists you can reorder, rename and keep across restarts.
+- **Backgrounds** — four built-in animated neon scenes, or your own MP4 clips with dim/blur controls.
+- **Spotify** — either connect your account with your own Spotify app (OAuth + PKCE, no client
+  secret) to browse your playlists, or just paste a playlist/track link to list its songs without
+  any account. Songs that exist in your library get a purple play button, and an imported list can
+  be queued or saved as a local playlist in one click.
+
+Spotify's free accounts cannot stream inside other apps, so Spotify tracks open in Spotify itself;
+COZY PLAYER plays your local copies.
+
+## Requirements
+
+- Windows 10 or 11 (the packaging target is Windows NSIS; the code itself is cross-platform except
+  for the window styling)
+- Node.js 20+ and npm
+
+## Install and run in development
+
+```bash
+npm install
+npm start
+```
+
+`npm start` launches Electron with the app from source. Restart it after changing files in `src/`
+or `electron/` — there is no hot reload.
+
+If Electron's binary was skipped during install (some npm configurations block install scripts),
+fetch it once:
+
+```bash
+node node_modules/electron/install.js
+```
+
+## Build the Windows installer
+
+```bash
+npm run dist
+```
+
+This regenerates the app icon, packages the app with electron-builder and writes the installer to
+`dist/COZY-PLAYER-Setup-1.0.0.exe`. Use `npm run pack` for an unpacked build in
+`dist/win-unpacked/` when you just want to try the packaged app.
+
+The icon is rendered from `build/icon-source.webp` into `build/icon.png` by `npm run icon`, which
+`npm run dist` runs for you.
+
+The installer is not code-signed, so Windows SmartScreen will warn on first run ("unknown
+publisher"). Signing requires a code-signing certificate configured in the `build` block of
+`package.json`.
+
+## Spotify setup (optional)
+
+Pasting a public playlist or track link needs nothing — it reads Spotify's public embed data, so
+there is no account, Client ID or token involved.
+
+Connecting your account needs a free Spotify app of your own:
+
+1. Create an app at <https://developer.spotify.com/dashboard>.
+2. Add this exact Redirect URI: `http://127.0.0.1:8899/callback`.
+3. Copy the app's **Client ID** into the Spotify tab and press Connect.
+
+Scopes used: `playlist-read-private`, `playlist-read-collaborative`, `user-library-read`,
+`user-read-private`. The authorisation code is exchanged on the loopback interface; no client secret
+is stored. Session tokens are kept in the app's local data file (see below) on this machine only.
+
+## Where your data lives
+
+Everything is stored in `%APPDATA%\COZY PLAYER\`:
+
+- `library.json` — library index, queue, playlists, settings and the Spotify session
+- `covers/` — cached cover art
+- `backgrounds/` — imported background videos
+
+Removing a track in the app only changes the index; your audio files are never deleted.
+
+## Checks
+
+```bash
+node scripts/test-spotify.js
+node scripts/smoke.js
+```
+
+`test-spotify.js` exercises the OAuth plumbing, link parsing and API mapping against a mocked
+`fetch` — no account needed. `smoke.js` launches the app over the Chrome DevTools Protocol and
+drives an end-to-end run (import, playback, ranges, playlists, Spotify tab, backgrounds), then
+cleans up after itself. It accepts `COZY_APP_BINARY=<path>` to test a packaged build and
+`COZY_LIVE_LINK=<spotify url>` to also exercise a real public link (needs network).
+
+## Layout
+
+```
+electron/   main process: window, media protocol, store, IPC, Spotify client
+src/        renderer: markup, styles and all UI logic
+scripts/    icon generation, Spotify tests, end-to-end smoke run
+build/      icon source and generated icons used by the installer
+```
