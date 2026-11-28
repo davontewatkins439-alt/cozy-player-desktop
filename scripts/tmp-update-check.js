@@ -107,10 +107,24 @@ async function main() {
         state = await evaluate('window.cozy.updates.status()');
         if (state.status === 'ready' || state.status === 'error') break;
       }
-    } else if (mode === 'install') {
-      await evaluate('document.getElementById("btnUpdateAction") && document.getElementById("btnUpdateAction").click(); true');
-      console.log(JSON.stringify({ installed: true, version, state: 'quit-and-install triggered' }));
-      await sleep(3000);
+    } else if (mode === 'full' || mode === 'install') {
+      // A restart only makes sense for an update downloaded in this session.
+      await evaluate('window.cozy.updates.check()');
+      await sleep(2500);
+      await evaluate('document.getElementById("btnUpdateAction").click(); true');
+      for (let i = 0; i < 60; i += 1) {
+        await sleep(2000);
+        state = await evaluate('window.cozy.updates.status()');
+        if (state.status === 'ready' || state.status === 'error') break;
+      }
+      if (state.status !== 'ready') {
+        console.log(JSON.stringify({ mode, version, state, note: 'never became ready' }, null, 2));
+        return;
+      }
+      await sleep(800);
+      await evaluate('document.getElementById("btnUpdateAction").click(); true');
+      console.log(JSON.stringify({ mode, version, state, clicked: 'Restart now' }));
+      await sleep(12000);
       return;
     }
 

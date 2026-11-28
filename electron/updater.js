@@ -107,11 +107,17 @@ async function download() {
 }
 
 function install() {
-  if (!app.isPackaged) return { installing: false };
-  // Silent, because the NSIS installer is assisted and an interactive run
-  // would stop at its wizard instead of finishing in the background. The new
-  // version is then started again (isForceRunAfter).
-  setImmediate(() => autoUpdater.quitAndInstall(true, true));
+  if (!app.isPackaged) return { installing: false, reason: 'development build' };
+  try {
+    // Silent, because the NSIS installer is assisted and an interactive run
+    // would stop at its wizard. isForceRunAfter starts the new version again.
+    // Called synchronously so a refusal surfaces here instead of vanishing.
+    autoUpdater.quitAndInstall(true, true);
+  } catch (error) {
+    const message = readableError(error);
+    emit({ status: 'error', message });
+    return { installing: false, reason: message };
+  }
   return { installing: true };
 }
 
