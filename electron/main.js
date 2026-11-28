@@ -17,6 +17,7 @@ const fsp = require('node:fs/promises');
 const crypto = require('node:crypto');
 const { Readable } = require('node:stream');
 const spotify = require('./spotify');
+const updater = require('./updater');
 
 const APP_NAME = 'COZY PLAYER';
 
@@ -712,6 +713,12 @@ function registerIpc() {
   ipcMain.handle('spotify:open-track', spotifyResult((_event, payload) => spotify.openTrack(payload)));
   ipcMain.handle('spotify:open-dashboard', spotifyResult(() => spotify.openDashboard()));
 
+  ipcMain.handle('app:version', () => app.getVersion());
+  ipcMain.handle('update:status', () => updater.snapshot());
+  ipcMain.handle('update:check', () => updater.check());
+  ipcMain.handle('update:download', () => updater.download());
+  ipcMain.handle('update:install', () => updater.install());
+
   ipcMain.handle('shell:reveal', (_event, filePath) => {
     if (typeof filePath === 'string' && filePath) shell.showItemInFolder(filePath);
     return { ok: true };
@@ -754,6 +761,11 @@ if (!gotLock) {
     protocol.handle('cozy-media', handleMediaRequest);
     registerIpc();
     createWindow();
+    updater.init((updateState) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send('update:status', updateState);
+      }
+    });
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();

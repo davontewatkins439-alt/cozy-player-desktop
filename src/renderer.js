@@ -2226,6 +2226,123 @@ if ('mediaSession' in navigator) {
   }
 }
 
+/* -------------------------------------------------------------- updates */
+
+const updateEls = {
+  bar: document.getElementById('updateBar'),
+  kicker: document.getElementById('updateKicker'),
+  detail: document.getElementById('updateDetail'),
+  track: document.getElementById('updateTrack'),
+  fill: document.getElementById('updateFill'),
+  action: document.getElementById('btnUpdateAction'),
+  later: document.getElementById('btnUpdateLater'),
+  version: document.getElementById('appVersion'),
+  check: document.getElementById('btnCheckUpdates')
+};
+
+const updateView = { state: null, dismissed: null };
+
+function unwrapUpdate(result) {
+  if (!result) return null;
+  return result.data && result.data.status ? result.data : result;
+}
+
+function applyUpdateState(next) {
+  if (!next || !updateEls.bar) return;
+  updateView.state = next;
+
+  if (updateEls.version) {
+    updateEls.version.textContent = 'COZY PLAYER v' + (next.current || '');
+  }
+
+  const status = next.status;
+  const quiet = status === 'idle' || status === 'disabled' || status === 'checking' || status === 'current';
+  const dismissed = updateView.dismissed === next.latest || updateView.dismissed === 'error';
+  const urgent = status === 'downloading' || status === 'ready';
+  if (quiet || (dismissed && !urgent)) {
+    updateEls.bar.hidden = true;
+    return;
+  }
+
+  let kicker = 'Update available';
+  let detail = '';
+  let action = 'Download';
+  let showAction = true;
+  let later = 'Later';
+  let progress = -1;
+
+  if (status === 'available') {
+    detail =
+      'COZY PLAYER v' + next.latest + ' is out — you are on v' + next.current + '. Download it now, or install it when you quit.';
+  } else if (status === 'downloading') {
+    kicker = 'Downloading update';
+    detail = 'COZY PLAYER v' + (next.latest || '') + ' · ' + (next.percent || 0) + '%';
+    action = 'Hide';
+    showAction = false;
+    later = 'Hide';
+    progress = next.percent || 0;
+  } else if (status === 'ready') {
+    kicker = 'Update ready';
+    detail = 'Restart to install v' + (next.latest || '') + '. Your music and playlists stay as they are.';
+    action = 'Restart now';
+    later = 'When I quit';
+  } else if (status === 'error') {
+    kicker = 'Update check failed';
+    detail = next.message || 'Could not check for updates.';
+    action = 'Retry';
+    later = 'Dismiss';
+  }
+
+  updateEls.kicker.textContent = kicker;
+  updateEls.detail.textContent = detail;
+  updateEls.action.textContent = action;
+  updateEls.action.hidden = !showAction;
+  updateEls.later.textContent = later;
+  updateEls.later.hidden = status === 'downloading';
+  updateEls.track.hidden = progress < 0;
+  if (progress >= 0) updateEls.fill.style.width = Math.max(0, Math.min(100, progress)) + '%';
+  updateEls.bar.hidden = false;
+}
+
+if (updateEls.action) {
+  updateEls.action.addEventListener('click', async () => {
+    const status = updateView.state ? updateView.state.status : '';
+    if (status === 'available') applyUpdateState(unwrapUpdate(await api.updates.download()));
+    else if (status === 'ready') api.updates.install();
+    else if (status === 'error') applyUpdateState(unwrapUpdate(await api.updates.check()));
+  });
+}
+
+if (updateEls.later) {
+  updateEls.later.addEventListener('click', () => {
+    const status = updateView.state ? updateView.state.status : '';
+    if (status === 'ready') {
+      toast('The update installs the next time you quit COZY PLAYER');
+    } else {
+      updateView.dismissed = status === 'error' ? 'error' : updateView.state && updateView.state.latest;
+    }
+    updateEls.bar.hidden = true;
+  });
+}
+
+if (updateEls.check) {
+  updateEls.check.addEventListener('click', async () => {
+    const result = unwrapUpdate(await api.updates.check());
+    if (!result) return;
+    if (result.status === 'current') toast('You are on the latest version (v' + result.current + ')');
+    else if (result.status === 'disabled') toast(result.message || 'Updates are off in development builds');
+    else applyUpdateState(result);
+  });
+}
+
+if (api.updates) {
+  api.updates
+    .status()
+    .then((state) => applyUpdateState(unwrapUpdate(state)))
+    .catch(() => {});
+  api.updates.onStatus((state) => applyUpdateState(state));
+}
+
 boot().catch((error) => {
   console.error(error);
   toast('Startup error: ' + error.message);

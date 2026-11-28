@@ -89,6 +89,20 @@ Scopes used: `playlist-read-private`, `playlist-read-collaborative`, `user-libra
 `user-read-private`. The authorisation code is exchanged on the loopback interface; no client secret
 is stored. Session tokens are kept in the app's local data file (see below) on this machine only.
 
+## Updates
+
+The packaged app checks this repository's releases about twelve seconds after launch and every four
+hours after that, using `electron-updater` with the GitHub provider (no token, no account). Nothing
+is downloaded until you say so: the player shows a panel with the new version and a **Download**
+button, then offers **Restart now** once the file is ready. Choosing "When I quit" installs it the
+next time you close the app. The Background settings panel shows the running version and a
+**Check for updates** button.
+
+Every release needs three assets for this to work, all produced by `npm run dist`: the installer,
+`latest.yml` and the `.exe.blockmap`. The updater reads `latest.yml` from the newest non-prerelease
+release, so publish it alongside the installer or existing installs will never see the version.
+Development builds (`npm start`) report updates as disabled, because they have no `app-update.yml`.
+
 ## Where your data lives
 
 Everything is stored in `%APPDATA%\COZY PLAYER\`:

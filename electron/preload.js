@@ -33,6 +33,16 @@ contextBridge.exposeInMainWorld('cozy', {
     }
   },
 
+  appVersion: () => ipcRenderer.invoke('app:version'),
+
+  updates: {
+    status: () => ipcRenderer.invoke('update:status'),
+    check: () => ipcRenderer.invoke('update:check'),
+    download: () => ipcRenderer.invoke('update:download'),
+    install: () => ipcRenderer.invoke('update:install'),
+    onStatus: (callback) => subscribe('update:status', callback)
+  },
+
   onTrackAdded: (callback) => subscribe('library:added', callback),
   onProgress: (callback) => subscribe('library:progress', callback),
 

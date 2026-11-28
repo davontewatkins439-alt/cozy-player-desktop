@@ -1522,3 +1522,127 @@ input {
     width: clamp(150px, 32vh, 260px);
   }
 }
+
+/* --------------------------------------------------------------- updates */
+
+.update-bar {
+  position: absolute;
+  right: 26px;
+  bottom: 142px;
+  width: 384px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(192, 132, 252, 0.42);
+  background: linear-gradient(180deg, rgba(31, 13, 50, 0.97), rgba(13, 6, 22, 0.98));
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55), 0 0 34px rgba(176, 38, 255, 0.2);
+  z-index: 40;
+}
+
+.update-bar[hidden] {
+  display: none;
+}
+
+.update-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.update-kicker {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #c084fc;
+}
+
+.update-detail {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #b9bccb;
+}
+
+.update-track {
+  margin-top: 10px;
+  height: 3px;
+  border-radius: 99px;
+  background: rgba(168, 85, 247, 0.18);
+  overflow: hidden;
+}
+
+.update-track[hidden] {
+  display: none;
+}
+
+.update-track span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #a855f7, #e9d5ff);
+  transition: width 0.25s ease;
+}
+
+.update-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.update-btn {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: #cfd3df;
+  background: rgba(168, 85, 247, 0.12);
+  border: 1px solid rgba(168, 85, 247, 0.26);
+  transition: all 0.16s ease;
+}
+
+.update-btn[hidden] {
+  display: none;
+}
+
+.update-btn:hover {
+  color: #fff;
+  background: rgba(168, 85, 247, 0.22);
+}
+
+.update-btn.primary {
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(180deg, #a855f7, #7c3aed);
+  border-color: rgba(192, 132, 252, 0.5);
+  box-shadow: 0 0 16px rgba(176, 38, 255, 0.35);
+}
+
+.pop-update {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(168, 85, 247, 0.14);
+  font-size: 10.5px;
+  color: #6d6483;
+}
+
+.pop-link {
+  padding: 0;
+  font-size: 10.5px;
+  color: #a78bfa;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.pop-link:hover {
+  color: #fff;
+}
