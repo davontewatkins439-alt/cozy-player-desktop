@@ -451,6 +451,14 @@
   box-shadow: none;
 }
 
+.sp-loading + .sp-actions {
+  margin-top: 14px;
+}
+
+.sp-cancel {
+  width: 100%;
+}
+
 .sp-or {
   display: flex;
   align-items: center;

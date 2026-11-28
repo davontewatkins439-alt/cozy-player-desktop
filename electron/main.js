@@ -699,6 +699,8 @@ function registerIpc() {
     })
   );
 
+  ipcMain.handle('spotify:cancel-connect', spotifyResult(async () => spotify.cancelConnect()));
+
   ipcMain.handle('spotify:disconnect', spotifyResult(async () => {
     const result = spotify.disconnect();
     persistSpotify();

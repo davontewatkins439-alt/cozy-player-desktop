@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld('cozy', {
   spotify: {
     status: () => ipcRenderer.invoke('spotify:status'),
     connect: (clientId) => ipcRenderer.invoke('spotify:connect', clientId),
+    cancelConnect: () => ipcRenderer.invoke('spotify:cancel-connect'),
     disconnect: () => ipcRenderer.invoke('spotify:disconnect'),
     playlists: () => ipcRenderer.invoke('spotify:playlists'),
     playlistTracks: (id) => ipcRenderer.invoke('spotify:playlist-tracks', id),

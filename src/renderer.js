@@ -1254,7 +1254,10 @@ function renderSpotify() {
 
   if (s.loading) {
     sp.content.innerHTML =
-      '<div class="sp-loading"><span class="spinner"></span>' + esc(s.loadingText || 'Loading…') + '</div>';
+      '<div class="sp-loading"><span class="spinner"></span>' + esc(s.loadingText || 'Loading…') + '</div>' +
+      (s.canCancel
+        ? '<div class="sp-actions"><button class="sp-ghost sp-cancel" data-sp-action="cancel-connect">Cancel</button></div>'
+        : '');
     return;
   }
 
@@ -1416,6 +1419,7 @@ async function connectSpotify() {
   s.editing = false;
   s.error = '';
   s.loading = true;
+  s.canCancel = true;
   s.loadingText = 'Approve access in the Spotify window that just opened…';
   renderSpotify();
 
@@ -1423,13 +1427,37 @@ async function connectSpotify() {
     const status = await spotifyData(api.spotify.connect(clientId));
     s.status = status;
     s.loading = false;
+    s.canCancel = false;
     await loadSpotifyPlaylists();
     toast('Connected to Spotify');
   } catch (error) {
     s.loading = false;
-    s.error = error.message;
+    s.canCancel = false;
     s.status = { ...s.status, clientId };
+    // Cancelling is a user action, not a failure: return to the card quietly.
+    s.error = /sign-in cancelled/i.test(error.message) ? '' : error.message;
     renderSpotify();
+  }
+}
+
+async function cancelSpotifyConnect() {
+  const s = state.spotify;
+  if (!s.canCancel) return;
+  s.canCancel = false;
+  s.loadingText = 'Cancelling Spotify sign-in…';
+  renderSpotify();
+  try {
+    const result = await api.spotify.cancelConnect();
+    const wasWaiting = Boolean(result && result.ok && result.data && result.data.cancelled);
+    if (!wasWaiting && s.loading) {
+      // Cancel landed before the listener existed; keep the option rather than
+      // stranding the spinner with no way out.
+      s.canCancel = true;
+      s.loadingText = 'Approve access in the Spotify window that just opened…';
+      renderSpotify();
+    }
+  } catch (_error) {
+    // The pending connect reports its own outcome; nothing to do here.
   }
 }
 
@@ -1457,6 +1485,8 @@ if (sp.content) {
       const action = actionEl.dataset.spAction;
       if (action === 'connect') {
         connectSpotify();
+      } else if (action === 'cancel-connect') {
+        cancelSpotifyConnect();
       } else if (action === 'import-link') {
         importSpotifyLink();
       } else if (action === 'link-queue') {

@@ -22,6 +22,9 @@ const SCOPES = [
   'user-read-private'
 ];
 
+// The sign-in currently waiting for a callback, so it can be cancelled.
+let activeCallback = null;
+
 const session = {
   clientId: '',
   accessToken: null,
@@ -88,6 +91,18 @@ function resultPage(message, detail) {
 
 function createCallbackServer(expectedState) {
   let settled = false;
+  let timer = null;
+
+  // Stops accepting connections and releases the loopback port right away, so
+  // an abandoned sign-in never blocks the next attempt.
+  const stopListening = () => {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    server.close();
+    if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
+  };
 
   let resolveResult;
   let rejectResult;
@@ -132,8 +147,7 @@ function createCallbackServer(expectedState) {
           ? resultPage('Spotify connected', 'You can close this tab and return to COZY PLAYER.')
           : resultPage('Spotify sign-in failed', String(payload && payload.message ? payload.message : payload))
       );
-      server.close();
-      if (typeof server.closeAllConnections === 'function') server.closeAllConnections();
+      stopListening();
       if (ok) resolveResult(payload);
       else rejectResult(payload);
     };
@@ -172,15 +186,24 @@ function createCallbackServer(expectedState) {
 
   server.listen(REDIRECT_PORT, '127.0.0.1');
 
-  const timer = setTimeout(() => {
+  timer = setTimeout(() => {
     if (settled) return;
     settled = true;
-    server.close();
+    stopListening();
     rejectResult(new Error('Timed out waiting for Spotify sign-in. Try again.'));
   }, 5 * 60 * 1000);
   if (typeof timer.unref === 'function') timer.unref();
 
-  return { listening, result };
+  // User gave up: reject the pending wait and hand the port back immediately.
+  const cancel = (message) => {
+    if (settled) return false;
+    settled = true;
+    stopListening();
+    rejectResult(new Error(message || 'Spotify sign-in cancelled.'));
+    return true;
+  };
+
+  return { listening, result, cancel };
 }
 
 // Waits for the loopback port, then yields the authorization code.
@@ -321,31 +344,44 @@ async function connect(clientIdInput) {
   // the callback could not be received.
   const callback = createCallbackServer(authState);
   await callback.listening;
+  activeCallback = callback;
 
   session.clientId = clientId;
   notifyChange();
 
-  await shell.openExternal(AUTHORIZE_URL + '?' + params.toString());
+  try {
+    await shell.openExternal(AUTHORIZE_URL + '?' + params.toString());
 
-  const code = await callback.result;
+    const code = await callback.result;
 
-  await tokenRequest({
-    grant_type: 'authorization_code',
-    code,
-    redirect_uri: REDIRECT_URI,
-    client_id: clientId,
-    code_verifier: pkce.verifier
-  });
+    await tokenRequest({
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: REDIRECT_URI,
+      client_id: clientId,
+      code_verifier: pkce.verifier
+    });
 
-  const me = await apiGet('/me');
-  session.user = {
-    id: me.id,
-    name: me.display_name || me.id || 'Spotify user',
-    product: me.product || 'free',
-    image: mapImage(me.images)
-  };
-  notifyChange();
-  return status();
+    const me = await apiGet('/me');
+    session.user = {
+      id: me.id,
+      name: me.display_name || me.id || 'Spotify user',
+      product: me.product || 'free',
+      image: mapImage(me.images)
+    };
+    notifyChange();
+    return status();
+  } finally {
+    if (activeCallback === callback) activeCallback = null;
+  }
+}
+
+// Abandon a sign-in that is still waiting for the browser, freeing the port.
+function cancelConnect() {
+  if (!activeCallback) return { cancelled: false };
+  const cancelled = activeCallback.cancel('Spotify sign-in cancelled.');
+  activeCallback = null;
+  return { cancelled };
 }
 
 function disconnect() {
@@ -555,6 +591,7 @@ module.exports = {
   onSessionChange,
   status,
   connect,
+  cancelConnect,
   disconnect,
   listPlaylists,
   playlistTracks,

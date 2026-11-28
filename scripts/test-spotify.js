@@ -121,6 +121,23 @@ async function main() {
   await fetch('http://127.0.0.1:8899/callback?error=access_denied&state=one').catch(() => {});
   console.log('PASS busy port message');
 
+  // --- cancelling a pending sign-in frees the port for an immediate retry ---
+  const cancellable = spotify.createCallbackServer('cancel-me');
+  await cancellable.listening;
+  const cancelledResult = assert.rejects(
+    cancellable.result,
+    /sign-in cancelled/i,
+    'cancel rejects the pending wait'
+  );
+  assert.strictEqual(cancellable.cancel(), true, 'cancel reports that it acted');
+  await cancelledResult;
+  assert.strictEqual(cancellable.cancel(), false, 'cancelling twice is a no-op');
+  const rebound = spotify.createCallbackServer('after-cancel');
+  await rebound.listening; // would reject with EADDRINUSE if the port were still held
+  await fetch('http://127.0.0.1:8899/callback?code=code-after&state=after-cancel');
+  assert.strictEqual(await rebound.result, 'code-after', 'the port is reusable straight after a cancel');
+  console.log('PASS cancel frees the callback port');
+
   // --- paste-a-link import: no Client ID, no token ---
   let linkRestore = null;
   const sampleTrackId = '4uLU6hMCjMI75M1A2tKUQC';
